@@ -1,4 +1,4 @@
-const CACHE = 'seat-app-v3';
+const CACHE = 'seat-app-v4';
 const FILES = [
   './',
   'index.html',
@@ -6,6 +6,7 @@ const FILES = [
   'app.js',
   'manifest.webmanifest',
   'images/sky.svg',
+  'images/shinchan-background.png',
   'fonts/NotoSansKR.ttf',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -50,3 +51,4 @@ self.addEventListener('fetch', (e) => {
         .then((hit) => hit || Response.error()))
   );
 });
+
