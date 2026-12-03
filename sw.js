@@ -1,4 +1,4 @@
-const CACHE = 'seat-app-v5';
+const CACHE = 'seat-app-v6';
 const FILES = [
   './',
   'index.html',
@@ -7,7 +7,7 @@ const FILES = [
   'manifest.webmanifest',
   'images/sky.svg',
   'images/shinchan-background.png',
-  'fonts/NotoSansKR.ttf',
+
   'icons/icon-192.png',
   'icons/icon-512.png',
 ];
