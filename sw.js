@@ -1,4 +1,4 @@
-const CACHE = 'seat-app-v6';
+const CACHE = 'seat-app-v7';
 const FILES = [
   './',
   'index.html',
@@ -8,8 +8,8 @@ const FILES = [
   'images/sky.svg',
   'images/shinchan-background.png',
 
-  'icons/icon-192.png',
-  'icons/icon-512.png',
+  'icons/shinchan-192.png',
+  'icons/shinchan-512.png',
 ];
 
 self.addEventListener('install', (e) => {
