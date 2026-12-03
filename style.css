@@ -282,3 +282,47 @@ textarea::placeholder { color: #2f4766; }
  #toast { bottom:8px; }
 }
 @media print { .print-title { display:block; } }
+@media screen {
+ body { padding-bottom:42px; }
+ #welcome { display:none; }
+ body.start-screen #welcome { display:grid; position:fixed; inset:0; place-items:center; }
+ body.start-screen main, body.start-screen .tools { display:none; }
+ #btn-start { padding:18px 34px; font-size:clamp(19px,2.4vw,30px); font-weight:700; color:#fff; background:rgba(37,99,235,.88); }
+ footer { position:fixed; bottom:10px; left:0; width:100%; text-align:center; font-size:12px; color:#183555; }
+ body:not(.start-screen) main { max-width:1220px; max-height:680px; }
+}
+@media screen and (max-width:700px) {
+ body { padding-bottom:38px; }
+ body:not(.start-screen) main { width:min(100%,570px); max-height:740px; }
+ footer { bottom:6px; font-size:10px; }
+}
+@media print { #welcome, footer { display:none !important; } }
+@media screen {
+ body.start-screen #welcome { display:flex; align-items:center; justify-content:center; padding:12vh 20px 0; }
+ .welcome-card { width:min(100%, 600px); padding:clamp(28px,4vw,48px); text-align:center; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.88); border-radius:30px; box-shadow:0 20px 55px rgba(15,42,74,.2); }
+ .welcome-card h1 { margin:0; color:#0f2a4a; font-size:clamp(36px,5vw,68px); font-weight:800; line-height:1.2; letter-spacing:-.045em; }
+ .welcome-card p { margin:16px 0 30px; color:#36516e; font-size:clamp(16px,1.6vw,21px); }
+ #btn-start { width:100%; min-height:88px; padding:16px 24px; border:0; border-radius:999px; color:#fff; background:#0f2a4a; font-size:clamp(18px,2vw,25px); font-weight:700; box-shadow:0 12px 24px rgba(8,28,51,.35); }
+ #btn-start:hover { background:#193d64; transform:translateY(-2px); }
+ footer { bottom:24px; font-size:12px; }
+}
+@media screen and (max-width:700px) {
+ body.start-screen #welcome { padding:9vh 18px 0; }
+ .welcome-card { padding:30px 22px; border-radius:24px; }
+ .welcome-card h1 { font-size:clamp(30px,8vw,48px); }
+ .welcome-card p { margin:12px 0 24px; }
+ #btn-start { min-height:66px; font-size:18px; }
+ footer { bottom:22px; }
+}
+@font-face {
+ font-family:'TtukttakGamja';
+ src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@tuktakpotato/tuktakpotato/tuktakpotato.woff2') format('woff2');
+ font-weight:400;
+ font-display:swap;
+}
+@media screen {
+ body.start-screen #welcome { padding:0 18px; }
+ #welcome h1 { margin:0; text-align:center; }
+ #btn-start { width:auto; min-height:0; padding:12px; border:0; border-radius:0; background:transparent; color:#0f2a4a; box-shadow:none; font-family:'TtukttakGamja',sans-serif; font-size:clamp(48px,8.5vw,150px); font-weight:400; line-height:1.2; text-shadow:0 3px 2px rgba(255,255,255,.8), 0 5px 20px rgba(255,255,255,.7); }
+ #btn-start:hover { background:transparent; color:#193d64; transform:scale(1.025); }
+}
