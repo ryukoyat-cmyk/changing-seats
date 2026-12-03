@@ -1,6 +1,6 @@
 'use strict';
 
-const CLASSES = ['3-1', '3-2', '4-1', '4-2', '5-1', '5-2', '6-1', '6-2'];
+const CLASSES = ['우리반', '3-1', '3-2', '4-1', '4-2', '5-1', '5-2', '6-1', '6-2'];
 const SEATS = 24;
 const COLS = 6;
 const STORAGE_KEY = 'seat-app:v1';
@@ -13,7 +13,7 @@ const grid = $('desk-grid');
 
 const emptySeats = () => Array.from({ length: SEATS }, () => ({ name: '', pinned: false }));
 const parseNames = (text) => text.split(/[\n,]+/).map((n) => n.trim()).filter(Boolean);
-const label = (id) => id.replace('-', '학년 ') + '반';
+const label = (id) => id === '우리반' ? '우리반' : id.replace('-', '학년 ') + '반';
 
 let state = load();
 let selected = null; // 교환하려고 먼저 누른 자리
@@ -414,4 +414,10 @@ $('btn-start').addEventListener('click', () => {
   document.body.classList.remove('start-screen');
   $('welcome').hidden = true;
   $('class-list').querySelector('button')?.focus();
+});
+$('btn-home').addEventListener('click', () => {
+  if (drawing) return;
+  document.body.classList.add('start-screen');
+  $('welcome').hidden = false;
+  $('btn-start').focus();
 });
