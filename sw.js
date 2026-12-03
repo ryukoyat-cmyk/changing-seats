@@ -1,4 +1,4 @@
-const CACHE = 'seat-app-v4';
+const CACHE = 'seat-app-v5';
 const FILES = [
   './',
   'index.html',
@@ -51,4 +51,3 @@ self.addEventListener('fetch', (e) => {
         .then((hit) => hit || Response.error()))
   );
 });
-
