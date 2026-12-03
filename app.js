@@ -46,10 +46,10 @@ function load() {
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    $('save-state').textContent = '이 기기에 자동 저장됩니다.';
+
   } catch (e) {
     console.error(e);
-    $('save-state').textContent = '저장할 수 없습니다. 브라우저 저장 공간 설정을 확인하세요.';
+    toast('저장할 수 없습니다. 브라우저 저장 공간 설정을 확인하세요.');
   }
 }
 
@@ -124,7 +124,7 @@ function renderGrid() {
 
     const pin = document.createElement('button');
     pin.className = 'pin';
-    pin.textContent = '고정';
+    pin.textContent = '📌'; pin.setAttribute('aria-label', seat.pinned ? '자리 고정 해제' : '자리 고정');
     pin.setAttribute('aria-pressed', seat.pinned);
     pin.addEventListener('click', () => {
       seat.pinned = !seat.pinned;
@@ -326,7 +326,7 @@ async function exportPng() {
   canvas.height = H * scale;
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  const font = (size) => `800 ${size}px "Noto Sans KR", sans-serif`;
+  const font = (size) => `800 ${size}px "WantedSansVariable", sans-serif`;
   const used = `${label(state.current)}칠판${current().seats.map((s) => s.name).join('')}`;
   try {
     await document.fonts.load(font(34), used);
@@ -388,7 +388,7 @@ input.addEventListener('input', () => {
 });
 $('btn-shuffle').addEventListener('click', shuffle);
 $('btn-reset').addEventListener('click', resetSeats);
-$('btn-clear').addEventListener('click', clearRoster);
+
 $('btn-png').addEventListener('click', exportPng);
 $('btn-print').addEventListener('click', () => window.print());
 $('btn-sound').addEventListener('click', toggleSound);
