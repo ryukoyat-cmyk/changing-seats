@@ -17,12 +17,7 @@
     <button id="btn-sound" class="glass"></button>
   </div>
 
-  <header>
-    <div class="title glass">
-      <h1>운명의 자리뽑기</h1>
-      <h2 id="class-title"></h2>
-    </div>
-  </header>
+  <h2 id="class-title" class="print-title"></h2>
 
   <main>
     <nav id="class-list" aria-label="학급 선택"></nav>
@@ -33,16 +28,16 @@
         <span id="count"></span>
       </div>
       <textarea id="name-input" class="glass" spellcheck="false" placeholder="이름을 줄바꿈 또는 쉼표로 구분해 입력하세요."></textarea>
-      <p id="save-state" class="hint">이 기기에 자동 저장됩니다.</p>
-      <button id="btn-shuffle" class="glass primary">랜덤 배치</button>
-      <button id="btn-reset" class="glass">배치 초기화</button>
-      <button id="btn-clear" class="glass small">명단 삭제</button>
+
+      <button id="btn-shuffle" class="glass primary">무작위 자리 배치</button>
+      <button id="btn-reset" class="glass">자리 배치 초기화</button>
+
     </section>
 
     <section class="room glass">
       <div class="board glass">칠판</div>
       <div id="desk-grid"></div>
-      <p class="hint">두 자리를 차례로 누르거나 끌어다 놓으면 서로 바뀝니다. ‘고정’한 자리는 랜덤 배치에서 제외됩니다.</p>
+
     </section>
   </main>
 
