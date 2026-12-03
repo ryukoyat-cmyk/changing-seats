@@ -409,3 +409,9 @@ renderSound();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch((e) => console.error(e));
 }
+
+$('btn-start').addEventListener('click', () => {
+  document.body.classList.remove('start-screen');
+  $('welcome').hidden = true;
+  $('class-list').querySelector('button')?.focus();
+});
