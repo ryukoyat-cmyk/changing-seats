@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4c9ff0"/>
+      <stop offset="1" stop-color="#a9d6fb"/>
+    </linearGradient>
+    <g id="cloud" fill="#fff">
+      <circle cx="60" cy="90" r="55"/>
+      <circle cx="140" cy="60" r="75"/>
+      <circle cx="230" cy="85" r="60"/>
+      <circle cx="290" cy="105" r="40"/>
+      <rect x="55" y="90" width="240" height="55" rx="27"/>
+    </g>
+  </defs>
+  <rect width="1672" height="941" fill="url(#sky)"/>
+  <use href="#cloud" x="40" y="70" opacity="0.9"/>
+  <use href="#cloud" x="1300" y="60" opacity="0.85"/>
+  <use href="#cloud" x="420" y="770" opacity="0.9"/>
+  <use href="#cloud" x="1050" y="810" opacity="0.8"/>
+  <use href="#cloud" x="720" y="330" opacity="0.25"/>
+</svg>

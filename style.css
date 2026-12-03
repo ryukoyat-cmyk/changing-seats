@@ -1,0 +1,254 @@
+@font-face {
+  font-family: "Noto Sans KR";
+  src: url("fonts/NotoSansKR.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --navy: #0f2a4a;
+  --blue: #2563eb;
+  --glass: rgba(255, 255, 255, 0.4);
+  --glass-strong: rgba(255, 255, 255, 0.65);
+  --edge: rgba(255, 255, 255, 0.75);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* 화면보다 길면 위에서부터 자연히 스크롤된다. */
+  min-height: 100vh;
+  padding: 56px 16px;
+  color: var(--navy);
+  font-family: "Noto Sans KR", sans-serif;
+}
+/* 모바일에서도 배경이 고정되도록 별도 층에 그린다. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  /* background.webp(개인용 그림)가 있으면 위에 덮이고, 없으면 하늘 그림이 보인다. */
+  background:
+    url("images/shinchan-background.png") center / cover no-repeat,
+    url("images/sky.svg") center / cover no-repeat,
+    #5aa9f5;
+}
+
+.glass {
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--glass);
+  box-shadow: 0 4px 20px rgba(15, 42, 74, 0.14);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+button, textarea { font-family: inherit; color: var(--navy); }
+button {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+button.glass:hover { background: var(--glass-strong); }
+button.primary { background: rgba(37, 99, 235, 0.85); color: #fff; font-size: 17px; font-weight: 800; padding: 11px; }
+button.primary:hover { background: var(--blue) !important; }
+button.small { align-self: center; padding: 3px 12px; font-size: 12px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.tools { position: fixed; top: 12px; right: 12px; z-index: 5; display: flex; gap: 8px; }
+
+header { display: flex; justify-content: center; margin-bottom: 16px; }
+.title { padding: 6px 32px 8px; text-align: center; }
+h1 { margin: 0; font-size: clamp(24px, 3.4vw, 36px); font-weight: 900; line-height: 1.35; }
+h2 { margin: 0; font-size: 15px; font-weight: 500; }
+
+main {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+#class-list { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+#class-list button {
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 700;
+}
+#class-list button.active { background: rgba(37, 99, 235, 0.9); color: #fff; }
+
+.roster { width: 210px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; }
+.roster-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; }
+#count { font-weight: 500; }
+#count.over { color: #a3121a; font-weight: 800; }
+textarea {
+  width: 100%;
+  height: 220px;
+  padding: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  resize: vertical;
+}
+textarea::placeholder { color: #2f4766; }
+.hint { margin: 0; font-size: 12px; font-weight: 500; }
+
+.room { flex: 1; min-width: 0; padding: 14px; }
+.board {
+  width: 60%;
+  margin: 0 auto 16px;
+  padding: 6px;
+  background: var(--glass-strong);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+}
+#desk-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+/* 책상 24개에 각각 흐림을 걸면 느려져, 흐림은 바깥 패널에 맡긴다. */
+.desk {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--glass-strong);
+  box-shadow: 0 2px 8px rgba(15, 42, 74, 0.1);
+}
+.desk .seat {
+  width: 100%;
+  height: 100%;
+  padding: 4px 4px 14px;
+  border: 0;
+  background: transparent;
+  font-size: clamp(13px, 2vw, 26px);
+  font-weight: 800;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.desk .pin {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 0 6px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--glass);
+  font-size: 10px;
+}
+.desk.empty { background: rgba(255, 255, 255, 0.2); border-style: dashed; }
+.desk.pinned { border: 2px solid var(--navy); }
+.desk.pinned .pin { background: rgba(15, 42, 74, 0.8); color: #fff; }
+.desk.selected, .desk.over { outline: 3px solid var(--blue); }
+.desk.rolling .seat { opacity: 0.7; }
+.desk.revealed { animation: pop 0.45s ease-out; }
+@keyframes pop {
+  40% { transform: scale(1.12); background: #fff; }
+}
+
+#toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  background: var(--glass-strong);
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#toast.show { opacity: 1; }
+
+/* 반 이름은 화면에서 숨기고 인쇄할 때만 쓴다. */
+@media screen {
+  h2 { display: none; }
+}
+
+/* 넓은 화면에서는 남는 폭과 높이를 모두 써서 크게 보여준다. */
+@media screen and (min-width: 861px) and (min-height: 600px) {
+  body { height: 100vh; padding: 16px; }
+  header { margin-bottom: 14px; }
+  .title { padding: 6px 40px 10px; }
+  h1 { font-size: clamp(28px, 5vh, 52px); }
+  main { flex: 1; min-height: 0; max-width: 1760px; max-height: 920px; align-items: stretch; gap: 16px; }
+  #class-list { justify-content: center; }
+  #class-list button { width: min(66px, 7.4vh); height: min(66px, 7.4vh); font-size: clamp(15px, 2vh, 20px); }
+  .roster { width: clamp(210px, 17vw, 300px); min-height: 0; overflow-y: auto; }
+  .roster-head, textarea, #btn-reset { font-size: clamp(14px, 1.9vh, 18px); }
+  textarea { flex: 1; min-height: 100px; resize: none; }
+  button.primary { font-size: clamp(17px, 2.6vh, 24px); }
+  .room { display: flex; flex-direction: column; min-height: 0; }
+  .board { padding: 1vh; font-size: clamp(15px, 2.2vh, 22px); }
+  #desk-grid { flex: 1; min-height: 0; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .desk { aspect-ratio: auto; }
+  .desk .seat { padding-left: 2px; padding-right: 2px; font-size: clamp(16px, min(2.6vw - 6px, 4.4vh), 42px); }
+  .desk .pin { font-size: clamp(10px, 1.4vh, 13px); }
+}
+
+@media screen and (max-width: 860px) {
+  main { flex-wrap: wrap; }
+  .room { order: -1; flex-basis: 100%; }
+  .roster { width: 100%; }
+  textarea { height: 180px; }
+  body { padding-bottom: 80px; }
+  #class-list {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 6;
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+  }
+  #class-list button { flex: 1; min-width: 0; max-width: 50px; width: auto; height: auto; aspect-ratio: 1; font-size: 13px; }
+  #toast { bottom: 76px; }
+}
+
+@media screen and (max-width: 600px) {
+  body { padding-left: 8px; padding-right: 8px; }
+  .room { padding: 8px; }
+  #desk-grid { gap: 4px; }
+  .desk { aspect-ratio: 3 / 4; }
+  .desk .seat { padding-left: 1px; padding-right: 1px; }
+  .desk .pin { right: 1px; bottom: 1px; padding: 0 2px; font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk.revealed { animation: none; }
+}
+
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  body { display: block; min-height: 0; padding: 0; background: #fff; }
+  body::before, .tools, h1, #class-list, .roster, .hint, .pin, #toast { display: none !important; }
+  .glass, .desk, .desk.pinned, .desk.empty {
+    background: #fff;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    outline: 0;
+  }
+  .title, .room { border: 0; }
+  main { display: block; max-width: none; }
+  .board, .desk, .desk.pinned, .desk.empty { border: 1px solid var(--navy); }
+  h2 { font-size: 24px; font-weight: 800; }
+  .desk .seat { font-size: 24px; padding: 4px; }
+}
