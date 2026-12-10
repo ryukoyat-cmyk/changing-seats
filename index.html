@@ -36,6 +36,12 @@
 
     <section class="room glass">
       <div class="board glass">칠판</div>
+      <div class="layout-tools glass" aria-label="자리판 설정">
+        <label>행 <input id="rows-input" type="number" min="1" max="10" aria-label="자리판 행 수"></label>
+        <label>열 <input id="cols-input" type="number" min="1" max="10" aria-label="자리판 열 수"></label>
+        <button id="btn-layout-toggle" class="glass" type="button" aria-pressed="false">책상 이동</button>
+        <span id="layout-hint">행·열을 바꾸거나 책상 이동을 눌러 배치를 편집하세요.</span>
+      </div>
       <div id="desk-grid"></div>
 
     </section>
