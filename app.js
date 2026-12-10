@@ -1,8 +1,9 @@
 'use strict';
 
 const CLASSES = ['우리반', '3-1', '3-2', '4-1', '4-2', '5-1', '5-2', '6-1', '6-2'];
-const SEATS = 24;
-const COLS = 6;
+const DEFAULT_ROWS = 4;
+const DEFAULT_COLS = 6;
+const MAX_DIMENSION = 10;
 const STORAGE_KEY = 'seat-app:v1';
 const MUTE_KEY = 'seat-app:muted';
 const DRAW_MS = 3000;
@@ -11,13 +12,14 @@ const $ = (id) => document.getElementById(id);
 const input = $('name-input');
 const grid = $('desk-grid');
 
-const emptySeats = () => Array.from({ length: SEATS }, () => ({ name: '', pinned: false }));
+const emptySeats = (count) => Array.from({ length: count }, () => ({ name: '', pinned: false }));
 const parseNames = (text) => text.split(/[\n,]+/).map((n) => n.trim()).filter(Boolean);
 const label = (id) => id === '우리반' ? '우리반' : id.replace('-', '학년 ') + '반';
 
 let state = load();
 let selected = null; // 교환하려고 먼저 누른 자리
 let drawing = false;
+let layoutEditing = false;
 let muted = false;
 try {
   muted = localStorage.getItem(MUTE_KEY) === '1';
@@ -37,8 +39,20 @@ function load() {
     const c = (saved.classes && saved.classes[id]) || {};
     classes[id] = {
       roster: typeof c.roster === 'string' ? c.roster : '',
-      seats: Array.isArray(c.seats) && c.seats.length === SEATS ? c.seats : emptySeats(),
+      rows: Number.isInteger(c.rows) && c.rows >= 1 && c.rows <= MAX_DIMENSION ? c.rows : DEFAULT_ROWS,
+      cols: Number.isInteger(c.cols) && c.cols >= 1 && c.cols <= MAX_DIMENSION ? c.cols : DEFAULT_COLS,
+      seats: Array.isArray(c.seats) ? c.seats : [],
     };
+  }
+  for (const id of CLASSES) {
+    const cls = classes[id];
+    const count = cls.rows * cls.cols;
+    cls.seats = cls.seats.slice(0, count);
+    while (cls.seats.length < count) cls.seats.push({ name: '', pinned: false });
+    cls.seats = cls.seats.map((seat) => ({
+      name: typeof seat?.name === 'string' ? seat.name : '',
+      pinned: Boolean(seat?.pinned),
+    }));
   }
   return { current: CLASSES.includes(saved.current) ? saved.current : CLASSES[0], classes };
 }
@@ -88,13 +102,55 @@ function renderClassList() {
 }
 
 function renderCount() {
+  const capacity = current().rows * current().cols;
   const n = parseNames(current().roster).length;
-  $('count').textContent = n > SEATS ? `${n}명 (${n - SEATS}명 자리 없음)` : `${n} / ${SEATS}명`;
-  $('count').classList.toggle('over', n > SEATS);
+  $('count').textContent = n > capacity ? `${n}명 (${n - capacity}명 자리 없음)` : `${n} / ${capacity}명`;
+  $('count').classList.toggle('over', n > capacity);
+}
+
+function renderLayoutControls() {
+  $('rows-input').value = current().rows;
+  $('cols-input').value = current().cols;
+  $('rows-input').disabled = drawing;
+  $('cols-input').disabled = drawing;
+  const button = $('btn-layout-toggle');
+  button.textContent = layoutEditing ? '이동 완료' : '책상 이동';
+  button.setAttribute('aria-pressed', String(layoutEditing));
+  button.classList.toggle('active', layoutEditing);
+  $('layout-hint').textContent = layoutEditing ? '책상을 끌거나 두 자리를 차례로 눌러 위치를 바꾸세요.' : '행·열을 바꾸거나 책상 이동을 눌러 배치를 편집하세요.';
+}
+
+function setLayoutDimension(key, value) {
+  const next = Math.max(1, Math.min(MAX_DIMENSION, Number(value) || 1));
+  const cls = current();
+  cls[key] = next;
+  const count = cls.rows * cls.cols;
+  cls.seats = cls.seats.slice(0, count);
+  while (cls.seats.length < count) cls.seats.push({ name: '', pinned: false });
+  syncSeats(cls);
+  selected = null;
+  save();
+  renderCount();
+  renderLayoutControls();
+  renderGrid();
+}
+
+function swapDesks(a, b) {
+  const seats = current().seats;
+  selected = null;
+  if (a !== b) {
+    [seats[a], seats[b]] = [seats[b], seats[a]];
+    save();
+  }
+  renderGrid();
 }
 
 function renderGrid() {
-  grid.replaceChildren(...current().seats.map((seat, i) => {
+  const cls = current();
+  grid.style.gridTemplateColumns = `repeat(${cls.cols}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${cls.rows}, minmax(0, 1fr))`;
+  grid.classList.toggle('layout-editing', layoutEditing);
+  grid.replaceChildren(...cls.seats.map((seat, i) => {
     const desk = document.createElement('div');
     desk.className = 'desk';
     desk.classList.toggle('empty', !seat.name);
@@ -107,10 +163,11 @@ function renderGrid() {
     body.setAttribute('aria-label', `${i + 1}번 자리 ${seat.name || '빈 자리'}`);
     body.draggable = true;
     body.addEventListener('click', () => pickSeat(i));
-    body.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/x-seat', i));
+    body.addEventListener('dragstart', (e) => e.dataTransfer.setData(layoutEditing ? 'text/x-desk' : 'text/x-seat', String(i)));
 
     desk.addEventListener('dragover', (e) => {
-      if (!e.dataTransfer.types.includes('text/x-seat')) return;
+      const type = layoutEditing ? 'text/x-desk' : 'text/x-seat';
+      if (!e.dataTransfer.types.includes(type)) return;
       e.preventDefault();
       desk.classList.add('over');
     });
@@ -118,8 +175,10 @@ function renderGrid() {
     desk.addEventListener('drop', (e) => {
       e.preventDefault();
       desk.classList.remove('over');
-      const from = e.dataTransfer.getData('text/x-seat');
-      if (from !== '') swap(Number(from), i);
+      const from = e.dataTransfer.getData(layoutEditing ? 'text/x-desk' : 'text/x-seat');
+      if (from === '') return;
+      if (layoutEditing) swapDesks(Number(from), i);
+      else swap(Number(from), i);
     });
 
     const pin = document.createElement('button');
@@ -136,18 +195,19 @@ function renderGrid() {
     return desk;
   }));
 }
-
 function render() {
   $('class-title').textContent = label(state.current);
   input.value = current().roster;
   renderClassList();
   renderCount();
+  renderLayoutControls();
   renderGrid();
 }
 
 function selectClass(id) {
   state.current = id;
   selected = null;
+  layoutEditing = false;
   save();
   render();
 }
@@ -159,6 +219,8 @@ function pickSeat(i) {
   } else if (selected === i) {
     selected = null;
     renderGrid();
+  } else if (layoutEditing) {
+    swapDesks(selected, i);
   } else {
     swap(selected, i);
   }
@@ -238,7 +300,7 @@ function draw(cls, result, pool) {
 
 function setDrawing(on) {
   drawing = on;
-  for (const el of [$('class-list'), document.querySelector('.roster'), grid, $('btn-png'), $('btn-print')]) {
+  for (const el of [$('class-list'), document.querySelector('.roster'), grid, $('btn-png'), $('btn-print'), document.querySelector('.layout-tools')]) {
     el.inert = on;
   }
 }
@@ -303,7 +365,7 @@ function toggleSound() {
 
 function resetSeats() {
   if (!confirm(`${label(state.current)} 자리를 명단 순서로 되돌리고 고정을 모두 해제할까요?`)) return;
-  current().seats = emptySeats();
+  current().seats = emptySeats(current().rows * current().cols);
   syncSeats(current());
   selected = null;
   save();
@@ -312,7 +374,8 @@ function resetSeats() {
 
 function clearRoster() {
   if (!confirm(`${label(state.current)} 명단과 자리 배치를 삭제할까요? 되돌릴 수 없습니다.`)) return;
-  state.classes[state.current] = { roster: '', seats: emptySeats() };
+  const cls = current();
+  state.classes[state.current] = { roster: '', rows: cls.rows, cols: cls.cols, seats: emptySeats(cls.rows * cls.cols) };
   selected = null;
   save();
   render();
@@ -348,11 +411,14 @@ async function exportPng() {
   ctx.strokeRect(W * 0.25, 95, W * 0.5, 50);
   text('칠판', W / 2, 120, 22, '#0f2a4a');
 
-  const w = (W - PAD * 2 - GAP * (COLS - 1)) / COLS;
-  const h = w * 0.7;
-  current().seats.forEach((seat, i) => {
-    const x = PAD + (i % COLS) * (w + GAP);
-    const y = 180 + Math.floor(i / COLS) * (h + GAP);
+  const { rows, cols, seats } = current();
+  const w = (W - PAD * 2 - GAP * (cols - 1)) / cols;
+  const h = Math.min(w * 0.7, (H - 220 - PAD - GAP * (rows - 1)) / rows);
+  const gridHeight = rows * h + (rows - 1) * GAP;
+  const top = 180 + Math.max(0, (H - 180 - PAD - gridHeight) / 2);
+  seats.forEach((seat, i) => {
+    const x = PAD + (i % cols) * (w + GAP);
+    const y = top + Math.floor(i / cols) * (h + GAP);
     ctx.strokeStyle = '#0f2a4a';
     ctx.strokeRect(x, y, w, h);
     text(seat.name, x + w / 2, y + h / 2, 34, '#0f2a4a', w - 16);
@@ -384,6 +450,14 @@ input.addEventListener('input', () => {
   save();
   renderClassList();
   renderCount();
+  renderGrid();
+});
+$('rows-input').addEventListener('change', () => setLayoutDimension('rows', $('rows-input').value));
+$('cols-input').addEventListener('change', () => setLayoutDimension('cols', $('cols-input').value));
+$('btn-layout-toggle').addEventListener('click', () => {
+  layoutEditing = !layoutEditing;
+  selected = null;
+  renderLayoutControls();
   renderGrid();
 });
 $('btn-shuffle').addEventListener('click', shuffle);
