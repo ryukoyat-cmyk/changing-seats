@@ -335,3 +335,17 @@ textarea::placeholder { color: #2f4766; }
  .tools { gap:4px; }
  .tools button { padding:6px; font-size:11px; }
 }
+/* 자리판 행·열 설정과 책상 위치 편집 */
+.layout-tools { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; margin:0 0 10px; padding:6px 10px; font-size:12px; }
+.layout-tools label { display:flex; align-items:center; gap:4px; font-weight:700; }
+.layout-tools input { width:48px; padding:4px; border:1px solid var(--edge); border-radius:7px; background:rgba(255,255,255,.7); text-align:center; }
+#btn-layout-toggle { padding:5px 10px; font-size:12px; }
+#btn-layout-toggle.active { background:var(--blue); color:#fff; }
+#layout-hint { opacity:.8; }
+#desk-grid.layout-editing .desk { cursor:grab; }
+#desk-grid.layout-editing .desk:active { cursor:grabbing; }
+@media screen and (max-width:700px) {
+  .layout-tools { gap:4px; margin-bottom:5px; padding:4px; font-size:10px; }
+  .layout-tools input { width:38px; }
+  #layout-hint { flex-basis:100%; text-align:center; }
+}
