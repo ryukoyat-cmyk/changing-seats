@@ -1,4 +1,4 @@
-const CACHE = 'seat-app-v7';
+const CACHE = 'seat-app-v8';
 const FILES = [
   './',
   'index.html',

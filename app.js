@@ -1,8 +1,10 @@
 'use strict';
 
 const CLASSES = ['우리반', '3-1', '3-2', '4-1', '4-2', '5-1', '5-2', '6-1', '6-2'];
-const SEATS = 24;
-const COLS = 6;
+const DEFAULT_ROWS = 4;
+const DEFAULT_COLS = 6;
+const MAX_SIZE = 10;
+const SHUFFLE_TRIES = 3000;
 const STORAGE_KEY = 'seat-app:v1';
 const MUTE_KEY = 'seat-app:muted';
 const DRAW_MS = 3000;
@@ -11,8 +13,16 @@ const $ = (id) => document.getElementById(id);
 const input = $('name-input');
 const grid = $('desk-grid');
 
-const emptySeats = () => Array.from({ length: SEATS }, () => ({ name: '', pinned: false }));
+const emptySeats = (n) => Array.from({ length: n }, () => ({ name: '', pinned: false }));
 const parseNames = (text) => text.split(/[\n,]+/).map((n) => n.trim()).filter(Boolean);
+const clampSize = (v, fallback) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, MAX_SIZE) : fallback;
+};
+// 한 줄에 함께 적은 학생들은 서로 이웃해 앉지 않는다. 예: "김철수, 이영희"
+const parseApart = (text) => text.split('\n')
+  .map((line) => line.split(/[,/·]+/).map((n) => n.trim()).filter(Boolean))
+  .filter((group) => group.length >= 2);
 const label = (id) => id === '우리반' ? '우리반' : id.replace('-', '학년 ') + '반';
 
 let state = load();
@@ -35,9 +45,14 @@ function load() {
   const classes = {};
   for (const id of CLASSES) {
     const c = (saved.classes && saved.classes[id]) || {};
+    const rows = clampSize(c.rows, DEFAULT_ROWS);
+    const cols = clampSize(c.cols, DEFAULT_COLS);
     classes[id] = {
       roster: typeof c.roster === 'string' ? c.roster : '',
-      seats: Array.isArray(c.seats) && c.seats.length === SEATS ? c.seats : emptySeats(),
+      apart: typeof c.apart === 'string' ? c.apart : '',
+      rows,
+      cols,
+      seats: Array.isArray(c.seats) && c.seats.length === rows * cols ? c.seats : emptySeats(rows * cols),
     };
   }
   return { current: CLASSES.includes(saved.current) ? saved.current : CLASSES[0], classes };
@@ -54,6 +69,53 @@ function save() {
 }
 
 const current = () => state.classes[state.current];
+const seatCount = () => current().seats.length;
+
+// 앞·뒤·옆으로 맞닿은 자리를 이웃으로 본다.
+function neighbors(i, rows, cols) {
+  const r = Math.floor(i / cols);
+  const c = i % cols;
+  const out = [];
+  if (c > 0) out.push(i - 1);
+  if (c < cols - 1) out.push(i + 1);
+  if (r > 0) out.push(i - cols);
+  if (r < rows - 1) out.push(i + cols);
+  return out;
+}
+
+// 떨어뜨려야 할 두 학생이 이웃한 경우의 수를 센다.
+function countConflicts(names, cls, groups) {
+  if (!groups.length) return 0;
+  const where = new Map();
+  names.forEach((n, i) => { if (n) where.set(n, i); });
+  let conflicts = 0;
+  for (const group of groups) {
+    for (let a = 0; a < group.length; a++) {
+      for (let b = a + 1; b < group.length; b++) {
+        const ia = where.get(group[a]);
+        const ib = where.get(group[b]);
+        if (ia === undefined || ib === undefined) continue;
+        if (neighbors(ia, cls.rows, cls.cols).includes(ib)) conflicts++;
+      }
+    }
+  }
+  return conflicts;
+}
+
+// 줄·칸 수가 바뀌면 같은 위치의 자리는 그대로 두고, 자리를 잃은 학생은 빈자리로 옮긴다.
+function resize(cls, rows, cols) {
+  const old = cls.seats;
+  const seats = emptySeats(rows * cols);
+  for (let r = 0; r < Math.min(rows, cls.rows); r++) {
+    for (let c = 0; c < Math.min(cols, cls.cols); c++) {
+      seats[r * cols + c] = old[r * cls.cols + c];
+    }
+  }
+  cls.rows = rows;
+  cls.cols = cols;
+  cls.seats = seats;
+  syncSeats(cls);
+}
 
 // 명단이 바뀌어도 남아 있는 학생은 자리를 지키고, 새 학생만 빈자리에 앉힌다.
 function syncSeats(cls) {
@@ -89,11 +151,15 @@ function renderClassList() {
 
 function renderCount() {
   const n = parseNames(current().roster).length;
-  $('count').textContent = n > SEATS ? `${n}명 (${n - SEATS}명 자리 없음)` : `${n} / ${SEATS}명`;
-  $('count').classList.toggle('over', n > SEATS);
+  const total = seatCount();
+  $('count').textContent = n > total ? `${n}명 (${n - total}명 자리 없음)` : `${n} / ${total}명`;
+  $('count').classList.toggle('over', n > total);
 }
 
 function renderGrid() {
+  grid.style.gridTemplateColumns = `repeat(${current().cols}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = `repeat(${current().rows}, minmax(0, 1fr))`;
+  grid.dataset.cols = current().cols;
   grid.replaceChildren(...current().seats.map((seat, i) => {
     const desk = document.createElement('div');
     desk.className = 'desk';
@@ -140,6 +206,9 @@ function renderGrid() {
 function render() {
   $('class-title').textContent = label(state.current);
   input.value = current().roster;
+  $('apart-input').value = current().apart;
+  $('rows-input').value = current().rows;
+  $('cols-input').value = current().cols;
   renderClassList();
   renderCount();
   renderGrid();
@@ -194,13 +263,43 @@ function shuffle() {
     [names[i], names[j]] = [names[j], names[i]];
   }
   // 학생 수가 적으면 앞쪽(칠판 쪽) 자리부터 채운다.
-  free.forEach((seat, i) => { seat.name = names[i] || ''; });
+  const freeIdx = seats.map((s, i) => (s.pinned ? -1 : i)).filter((i) => i >= 0);
+  const groups = parseApart(cls.apart);
+  const place = (order) => {
+    const out = seats.map((s) => s.name);
+    freeIdx.forEach((seatIdx, k) => { out[seatIdx] = order[k] || ''; });
+    return out;
+  };
+  const shuffled = (arr) => {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
 
-  draw(cls, seats, pool);
+  // 조건을 모두 지키는 배치를 찾을 때까지 다시 섞고, 끝내 없으면 어긋남이 가장 적은 배치를 쓴다.
+  // 학생 수가 적으면 앞쪽(칠판 쪽) 자리부터 채우되, 빈자리도 섞어야 떨어뜨리기 쉬우므로
+  // 조건이 있을 때는 빈자리를 포함해 섞는다.
+  const padded = groups.length ? [...names, ...Array(Math.max(0, freeIdx.length - names.length)).fill('')] : names;
+  let best = place(names);
+  let bestConflicts = countConflicts(best, cls, groups);
+  for (let t = 0; t < SHUFFLE_TRIES && bestConflicts > 0; t++) {
+    const candidate = place(shuffled(padded));
+    const conflicts = countConflicts(candidate, cls, groups);
+    if (conflicts < bestConflicts) {
+      best = candidate;
+      bestConflicts = conflicts;
+    }
+  }
+  best.forEach((name, i) => { seats[i].name = name; });
+
+  draw(cls, seats, pool, bestConflicts);
 }
 
 // 3초 동안 이름을 섞어 보여준 뒤 한꺼번에 확정한다.
-function draw(cls, result, pool) {
+function draw(cls, result, pool, conflicts = 0) {
   const roster = cls.roster;
   selected = null;
   renderGrid();
@@ -232,7 +331,9 @@ function draw(cls, result, pool) {
     for (const desk of grid.children) {
       if (!desk.classList.contains('empty')) desk.classList.add('revealed');
     }
-    toast('자리가 정해졌습니다!');
+    toast(conflicts
+      ? `자리가 정해졌습니다. 떨어뜨릴 학생 조건 ${conflicts}건은 지키지 못했습니다.`
+      : '자리가 정해졌습니다!');
   }, DRAW_MS);
 }
 
@@ -303,7 +404,7 @@ function toggleSound() {
 
 function resetSeats() {
   if (!confirm(`${label(state.current)} 자리를 명단 순서로 되돌리고 고정을 모두 해제할까요?`)) return;
-  current().seats = emptySeats();
+  current().seats = emptySeats(seatCount());
   syncSeats(current());
   selected = null;
   save();
@@ -312,14 +413,20 @@ function resetSeats() {
 
 function clearRoster() {
   if (!confirm(`${label(state.current)} 명단과 자리 배치를 삭제할까요? 되돌릴 수 없습니다.`)) return;
-  state.classes[state.current] = { roster: '', seats: emptySeats() };
+  const { rows, cols } = current();
+  state.classes[state.current] = { roster: '', apart: '', rows, cols, seats: emptySeats(rows * cols) };
   selected = null;
   save();
   render();
 }
 
 async function exportPng() {
-  const W = 1200, H = 760, PAD = 40, GAP = 16;
+  const { rows, cols } = current();
+  const W = 1200, PAD = 40, GAP = 16;
+  const w = (W - PAD * 2 - GAP * (cols - 1)) / cols;
+  const h = w * 0.7;
+  const H = 180 + rows * (h + GAP) - GAP + PAD;
+  const nameSize = Math.min(34, Math.max(16, w / 5));
   const scale = 2;
   const canvas = document.createElement('canvas');
   canvas.width = W * scale;
@@ -329,7 +436,7 @@ async function exportPng() {
   const font = (size) => `800 ${size}px "WantedSansVariable", sans-serif`;
   const used = `${label(state.current)}칠판${current().seats.map((s) => s.name).join('')}`;
   try {
-    await document.fonts.load(font(34), used);
+    await document.fonts.load(font(nameSize), used);
   } catch (e) {
     console.error(e);
   }
@@ -348,14 +455,12 @@ async function exportPng() {
   ctx.strokeRect(W * 0.25, 95, W * 0.5, 50);
   text('칠판', W / 2, 120, 22, '#0f2a4a');
 
-  const w = (W - PAD * 2 - GAP * (COLS - 1)) / COLS;
-  const h = w * 0.7;
   current().seats.forEach((seat, i) => {
-    const x = PAD + (i % COLS) * (w + GAP);
-    const y = 180 + Math.floor(i / COLS) * (h + GAP);
+    const x = PAD + (i % cols) * (w + GAP);
+    const y = 180 + Math.floor(i / cols) * (h + GAP);
     ctx.strokeStyle = '#0f2a4a';
     ctx.strokeRect(x, y, w, h);
-    text(seat.name, x + w / 2, y + h / 2, 34, '#0f2a4a', w - 16);
+    text(seat.name, x + w / 2, y + h / 2, nameSize, '#0f2a4a', w - 16);
   });
 
   canvas.toBlob((blob) => {
@@ -386,6 +491,27 @@ input.addEventListener('input', () => {
   renderCount();
   renderGrid();
 });
+$('apart-input').addEventListener('input', (e) => {
+  current().apart = e.target.value;
+  save();
+});
+for (const id of ['rows-input', 'cols-input']) {
+  $(id).addEventListener('change', () => {
+    const cls = current();
+    const rows = clampSize($('rows-input').value, cls.rows);
+    const cols = clampSize($('cols-input').value, cls.cols);
+    $('rows-input').value = rows;
+    $('cols-input').value = cols;
+    if (rows === cls.rows && cols === cls.cols) return;
+    const before = parseNames(cls.roster).length;
+    resize(cls, rows, cols);
+    selected = null;
+    save();
+    renderCount();
+    renderGrid();
+    if (before > rows * cols) toast(`자리가 ${rows * cols}개라 ${before - rows * cols}명은 앉지 못합니다.`);
+  });
+}
 $('btn-shuffle').addEventListener('click', shuffle);
 $('btn-reset').addEventListener('click', resetSeats);
 
