@@ -29,6 +29,18 @@
       </div>
       <textarea id="name-input" class="glass" spellcheck="false" placeholder="이름을 줄바꿈 또는 쉼표로 구분해 입력하세요."></textarea>
 
+      <details id="options" class="options">
+        <summary>배치 조건</summary>
+        <div class="size-row">
+          <label>줄 <input id="rows-input" type="number" min="1" max="10" inputmode="numeric"></label>
+          <span aria-hidden="true">×</span>
+          <label>칸 <input id="cols-input" type="number" min="1" max="10" inputmode="numeric"></label>
+        </div>
+        <label for="apart-input">떨어뜨릴 학생</label>
+        <textarea id="apart-input" class="glass" spellcheck="false" rows="3" placeholder="한 줄에 서로 이웃하지 않을 학생을 쉼표로 적으세요.&#10;예: 김철수, 이영희"></textarea>
+        <p class="hint">앞·뒤·옆 자리에 앉지 않게 섞습니다. 📌 고정한 자리는 그대로 둡니다.</p>
+      </details>
+
       <button id="btn-shuffle" class="glass primary">무작위 자리 배치</button>
       <button id="btn-reset" class="glass">자리 배치 초기화</button>
 
